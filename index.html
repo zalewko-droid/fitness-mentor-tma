@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI Fitness Mentor</title>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Chart.js для графика прогресса -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────────── -->
+<header class="header">
+  <div>
+    <h1>💪 Тренировка</h1>
+    <div class="date" id="workout-date">Загрузка...</div>
+  </div>
+</header>
+
+<!-- ── Tabs ───────────────────────────────────────────────────────────────── -->
+<nav class="tabs">
+  <button class="tab active" data-tab="workout">🏋️ Тренировка</button>
+  <button class="tab"        data-tab="timer">⏱ Таймер</button>
+  <button class="tab"        data-tab="stats">📊 Прогресс</button>
+</nav>
+
+<!-- ── Panel: Workout ─────────────────────────────────────────────────────── -->
+<section class="panel active" id="panel-workout">
+
+  <!-- Прогресс-бар -->
+  <div class="card" style="padding:14px 16px">
+    <div class="progress-wrap">
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+      <div class="progress-label" id="progress-label">0 / 0 подходов</div>
+    </div>
+  </div>
+
+  <!-- Список упражнений -->
+  <div id="exercises-list">
+    <!-- Рендерится через JS -->
+    <div class="empty">
+      <div class="empty-icon">🏋️</div>
+      <div class="empty-text">Загрузка тренировки...</div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ── Panel: Rest Timer ──────────────────────────────────────────────────── -->
+<section class="panel" id="panel-timer">
+  <div class="card">
+    <div class="card-title">Таймер отдыха</div>
+
+    <!-- Пресеты времени -->
+    <div class="timer-presets" style="margin-bottom:16px">
+      <button class="preset-btn" data-seconds="30">30с</button>
+      <button class="preset-btn" data-seconds="60">1 мин</button>
+      <button class="preset-btn active" data-seconds="90">1:30</button>
+      <button class="preset-btn" data-seconds="120">2 мин</button>
+      <button class="preset-btn" data-seconds="180">3 мин</button>
+    </div>
+
+    <!-- Кольцо таймера -->
+    <div class="timer-wrap">
+      <div class="timer-ring">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle class="timer-bg" cx="60" cy="60" r="52" />
+          <circle
+            class="timer-progress"
+            id="timer-progress-circle"
+            cx="60" cy="60" r="52"
+            stroke-dasharray="326.7"
+            stroke-dashoffset="0"
+          />
+        </svg>
+        <div class="timer-display">
+          <span class="timer-seconds" id="timer-seconds">01:30</span>
+          <span class="timer-label">отдых</span>
+        </div>
+      </div>
+
+      <!-- Кнопки управления -->
+      <div class="timer-controls">
+        <button class="timer-btn btn-start" id="btn-start">▶ Старт</button>
+        <button class="timer-btn btn-reset" id="btn-reset">↺ Сброс</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Подсказка -->
+  <div class="card" style="text-align:center;color:var(--hint);font-size:13px">
+    💡 Таймер запускается автоматически после отметки подхода
+  </div>
+</section>
+
+<!-- ── Panel: Stats / Progress ────────────────────────────────────────────── -->
+<section class="panel" id="panel-stats">
+
+  <!-- Макронутриенты за неделю (условно) -->
+  <div class="card">
+    <div class="card-title">Эта неделя</div>
+    <div class="macros">
+      <div class="macro-pill">
+        <div class="macro-value" style="color:#e94560">4</div>
+        <div class="macro-label">тренировок</div>
+      </div>
+      <div class="macro-pill">
+        <div class="macro-value" style="color:#4ecdc4">15 720</div>
+        <div class="macro-label">кг объём</div>
+      </div>
+      <div class="macro-pill">
+        <div class="macro-value" style="color:#f9ca24">7/10</div>
+        <div class="macro-label">симметрия</div>
+      </div>
+      <div class="macro-pill">
+        <div class="macro-value" style="color:#6c5ce7">75%</div>
+        <div class="macro-label">выполнено</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- График объёма по дням -->
+  <div class="card">
+    <div class="card-title">Объём по дням</div>
+    <div class="chart-wrap">
+      <canvas id="progress-chart"></canvas>
+    </div>
+  </div>
+
+  <!-- Легенда -->
+  <div class="card" style="font-size:13px;color:var(--hint)">
+    <span style="color:#e94560">■</span> Выполненная тренировка &nbsp;
+    <span style="color:rgba(255,255,255,.3)">■</span> Нет тренировки
+  </div>
+
+</section>
+
+<!-- ── FAB — отправить прогресс ───────────────────────────────────────────── -->
+<button class="fab" id="fab" title="Сохранить прогресс">💾</button>
+
+<!-- ── Toast ──────────────────────────────────────────────────────────────── -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
