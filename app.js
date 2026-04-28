@@ -60,6 +60,56 @@ function getCompletedSets() {
   return Object.values(state.checkedSets).reduce((s, set) => s + set.size, 0);
 }
 
+function normalizeWorkoutData(data) {
+  if (!data || !Array.isArray(data.exercises)) return null;
+
+  return {
+    id: data.workout_id,
+    name: data.name,
+    date: data.date,
+    exercises: data.exercises.map(exercise => ({
+      id: exercise.id,
+      name: exercise.name,
+      sets: exercise.sets,
+      reps: exercise.reps,
+      weight: exercise.weight_kg,
+      group: exercise.muscle_group,
+      rest_seconds: exercise.rest_seconds,
+    })),
+  };
+}
+
+function getWorkoutFromStartParam() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const candidates = [
+    { source: "tg.initDataUnsafe.start_param", value: tg?.initDataUnsafe?.start_param },
+    { source: "url.startapp", value: urlParams.get("startapp") },
+  ];
+
+  for (const candidate of candidates) {
+    if (!candidate.value) continue;
+
+    console.log(`[TMA] Found payload in ${candidate.source}:`, candidate.value);
+
+    try {
+      const decoded = JSON.parse(atob(candidate.value.trim().replace(/ /g, "+")));
+      console.log(`[TMA] Decoded workout payload from ${candidate.source}:`, decoded);
+
+      const workout = normalizeWorkoutData(decoded);
+      if (workout) {
+        return workout;
+      }
+
+      console.log(`[TMA] Payload from ${candidate.source} does not contain exercises`);
+    } catch (error) {
+      console.log(`[TMA] Failed to decode payload from ${candidate.source}:`, error);
+    }
+  }
+
+  console.log("[TMA] No valid workout payload found, using MOCK_WORKOUT");
+  return null;
+}
+
 // ── Tabs ──────────────────────────────────────────────────────────────────────
 function switchTab(name) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
@@ -310,33 +360,7 @@ function handleFAB() {
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 document.addEventListener("DOMContentLoaded", () => {
-  // Инициализируем из данных Telegram если есть
-  if (tg?.initDataUnsafe?.start_param) {
-    try {
-      // Telegram передаёт start_param URL-safe base64 без padding — восстанавливаем
-      const raw = tg.initDataUnsafe.start_param
-        .replace(/-/g, "+")
-        .replace(/_/g, "/");
-      const data = JSON.parse(atob(raw));
-      if (data.exercises) {
-        state.workout = {
-          id: data.workout_id,
-          name: data.name,
-          date: data.date,
-          exercises: data.exercises.map(e => ({
-            id: e.id,
-            name: e.name,
-            sets: e.sets,
-            reps: e.reps,
-            weight: e.weight_kg,
-            group: e.muscle_group,
-          })),
-        };
-      }
-    } catch (_) {
-      // Используем mock данные
-    }
-  }
+  state.workout = getWorkoutFromStartParam();
 
   // Устанавливаем дату
   document.getElementById("workout-date").textContent =
