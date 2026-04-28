@@ -313,8 +313,26 @@ document.addEventListener("DOMContentLoaded", () => {
   // Инициализируем из данных Telegram если есть
   if (tg?.initDataUnsafe?.start_param) {
     try {
-      const param = JSON.parse(atob(tg.initDataUnsafe.start_param));
-      if (param.workout) state.workout = param.workout;
+      // Telegram передаёт start_param URL-safe base64 без padding — восстанавливаем
+      const raw = tg.initDataUnsafe.start_param
+        .replace(/-/g, "+")
+        .replace(/_/g, "/");
+      const data = JSON.parse(atob(raw));
+      if (data.exercises) {
+        state.workout = {
+          id: data.workout_id,
+          name: data.name,
+          date: data.date,
+          exercises: data.exercises.map(e => ({
+            id: e.id,
+            name: e.name,
+            sets: e.sets,
+            reps: e.reps,
+            weight: e.weight_kg,
+            group: e.muscle_group,
+          })),
+        };
+      }
     } catch (_) {
       // Используем mock данные
     }
